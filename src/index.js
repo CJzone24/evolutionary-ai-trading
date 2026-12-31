@@ -73,9 +73,9 @@ function resample4h(candles) {
 }
 
 async function getYahoo(ticker) {
-  const url = \`https://query1.finance.yahoo.com/v8/finance/chart/\${encodeURIComponent(ticker)}?range=60d&interval=1h&events=history\`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=60d&interval=1h&events=history`;
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
-  if (!r.ok) throw new Error(\`Yahoo Finance HTTP \${r.status}\`);
+  if (!r.ok) throw new Error(`Yahoo Finance HTTP ${r.status}`);
   const payload = await r.json();
   const result = payload?.chart?.result?.[0];
   if (!result?.timestamp?.length) throw new Error(payload?.chart?.error?.description || "Yahoo returned no candles");
@@ -95,7 +95,7 @@ async function getTwelve(symbol, apiKey) {
   u.searchParams.set("timezone", "UTC");
   u.searchParams.set("apikey", apiKey);
   const r = await fetch(u);
-  if (!r.ok) throw new Error(\`Twelve Data HTTP \${r.status}\`);
+  if (!r.ok) throw new Error(`Twelve Data HTTP ${r.status}`);
   const payload = await r.json();
   if (!payload.values) throw new Error(payload.message || "Twelve Data returned no values");
   return payload.values.map(v => ({
@@ -111,17 +111,17 @@ async function marketCandles(asset, env, apiKeyOverride = "") {
       return { candles: await getTwelve(asset.twelve, apiKey), source: "Twelve Data" };
     } catch (e) {
       const fallback = await getYahoo(asset.yahoo);
-      return { candles: fallback, source: \`Yahoo Finance fallback (Twelve Data: \${e.message})\` };
+      return { candles: fallback, source: `Yahoo Finance fallback (Twelve Data: ${e.message})` };
     }
   }
   return { candles: await getYahoo(asset.yahoo), source: "Yahoo Finance" };
 }
 
 function analyze(asset, candles, riskDollars, offset = 0) {
-  if (candles.length < 100) throw new Error(\`Insufficient hourly candles for \${asset.name}\`);
+  if (candles.length < 100) throw new Error(`Insufficient hourly candles for ${asset.name}`);
   const fastPeriod = asset.fast;
   const four = resample4h(candles);
-  if (four.length < 60) throw new Error(\`Insufficient 4H history for \${asset.name}\`);
+  if (four.length < 60) throw new Error(`Insufficient 4H history for ${asset.name}`);
 
   const oneFast = ema(candles.map(c=>c.close), fastPeriod);
   const oneSlow = ema(candles.map(c=>c.close), 50);
@@ -133,7 +133,7 @@ function analyze(asset, candles, riskDollars, offset = 0) {
   const last = candles[i];
   const atr = oneInd.atr[i], adx = oneInd.adx[i];
   if (![oneFast[i], oneSlow[i], atr, adx, fourFast[j], fourSlow[j]].every(Number.isFinite)) {
-    throw new Error(\`Indicators are not ready for \${asset.name}\`);
+    throw new Error(`Indicators are not ready for ${asset.name}`);
   }
 
   const trend = fourFast[j] > fourSlow[j] ? "Bullish" : fourFast[j] < fourSlow[j] ? "Bearish" : "Neutral";
@@ -197,22 +197,22 @@ function fmt(n, digits) {
 
 async function telegramAlert(env, asset) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
-  const sig = \`\${asset.setup}|\${asset.lastCandleTime}|\${asset.entry.toFixed(5)}\`;
-  const key = \`alert:\${asset.name.replace("/", "-")}\`;
+  const sig = `${asset.setup}|${asset.lastCandleTime}|${asset.entry.toFixed(5)}`;
+  const key = `alert:${asset.name.replace("/", "-")}`;
   const previous = await env.ALERT_STATE.get(key);
   if (previous === sig) return;
   const digits = asset.name === "EUR/USD" ? 5 : 2;
   const msg = [
-    \`Evolutionary AI Trading Dashboard\`,
-    \`\${asset.name}: \${asset.setup}\`,
-    \`Entry: \${fmt(asset.entry, digits)}\`,
-    \`SL: \${fmt(asset.sl, digits)}\`,
-    \`TP1 (1.5R): \${fmt(asset.tp1, digits)}\`,
-    \`TP2 (3R): \${fmt(asset.tp2, digits)}\`,
-    \`Risk target: $\${asset.riskDollars.toFixed(2)} | Lots: \${asset.lots.toFixed(2)}\`,
-    \`4H trend: \${asset.trend} | 1H ADX: \${asset.adx.toFixed(1)}\`
+    `Evolutionary AI Trading Dashboard`,
+    `${asset.name}: ${asset.setup}`,
+    `Entry: ${fmt(asset.entry, digits)}`,
+    `SL: ${fmt(asset.sl, digits)}`,
+    `TP1 (1.5R): ${fmt(asset.tp1, digits)}`,
+    `TP2 (3R): ${fmt(asset.tp2, digits)}`,
+    `Risk target: $${asset.riskDollars.toFixed(2)} | Lots: ${asset.lots.toFixed(2)}`,
+    `4H trend: ${asset.trend} | 1H ADX: ${asset.adx.toFixed(1)}`
   ].join("\n");
-  const response = await fetch(\`https://api.telegram.org/bot\${env.TELEGRAM_BOT_TOKEN}/sendMessage\`, {
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: msg })
