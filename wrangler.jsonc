@@ -12,7 +12,7 @@
   "kv_namespaces": [
     {
       "binding": "ALERT_STATE",
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+      "id":  "08eb5a9f4928437ab79abcec8d14cb88"
     }
   ],
   "triggers": {
